@@ -36,14 +36,16 @@ Ron only auto-creates a calendar event when there is strong evidence:
 
 - confirmed/approved booking or event language,
 - a parseable future date/time,
-- no cancellation, waitlist, pending approval, or tentative status,
+- no cancellation, waitlist, or tentative status,
 - no conflicting cancelled/tentative ICS attachment,
 - no duplicate calendar event in the surrounding time window.
 
+Ron creates clearly labelled calendar placeholders for pending-approval events when the event time is parseable. These are titled with `[PENDING APPROVAL]`, set to tentative/free, and coloured Graphite where supported by Google Calendar.
+
 Ron does **not** auto-act on:
 
-- waitlists or pending approvals,
-- cancelled/tentative/rescheduled items,
+- waitlists,
+- cancelled/rescheduled items,
 - urgent financial/legal/government/security/medical style items,
 - generic newsletters or “events near you” marketing,
 - ambiguous positive phrases without date/event anchors.

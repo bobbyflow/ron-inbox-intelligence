@@ -3,9 +3,9 @@
   "mode": "demo",
   "scope": "synthetic",
   "live": false,
-  "checked": 5,
+  "checked": 6,
   "created_count": 0,
-  "dry_run_would_create_count": 1,
+  "dry_run_would_create_count": 2,
   "notify_count": 1,
   "needs_review_count": 0,
   "ignored_count": 3,
@@ -36,6 +36,31 @@
         ]
       },
       "dry_run_would_create": true
+    },
+    {
+      "gmail_msg_id": "demo_pending_approval",
+      "from": "events@calendar.luma-mail.com",
+      "subject": "Registration pending approval for Codex Community Meetup - London",
+      "provider": "luma",
+      "action": "auto_create_calendar",
+      "confidence": 0.91,
+      "reason": "Pending-approval luma_regex parse",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_pending_approval",
+      "event": {
+        "title": "Codex Community Meetup - London",
+        "start_iso": "2027-07-01T18:30:00+01:00",
+        "end_iso": "2027-07-01T21:30:00+01:00",
+        "timezone": "Europe/London",
+        "location": "In Person",
+        "provider": "luma",
+        "status": "pending_approval",
+        "confidence": 0.91,
+        "method": "luma_regex",
+        "evidence": [
+          "JUL 1 Wednesday 1 July 2027 18:30 - 21:30 BST"
+        ]
+      },
+      "dry_run_would_create": true
     }
   ],
   "notify": [
@@ -63,7 +88,7 @@
       "event": {
         "timezone": "Europe/London",
         "provider": "luma",
-        "status": "pending_or_waitlist",
+        "status": "waitlist",
         "confidence": 0.98,
         "method": "luma_status",
         "evidence": [

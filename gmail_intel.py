@@ -276,17 +276,33 @@ def parse_footy(m: dict) -> EventCandidate | None:
 def parse_luma(m: dict) -> EventCandidate | None:
     subj, body = m["subject"], m["body"]
     text = subj + "\n" + body
-    if re.search(r"pending approval|waiting list|waitlist", subj, re.I):
-        return EventCandidate(provider="luma", status="pending_or_waitlist", confidence=0.98, method="luma_status", evidence=[subj], warnings=["non_actionable_status"])
-    if not re.search(r"registration approved|you.ve got a spot|you.re registered|registration confirmed", text, re.I):
+    is_waitlist = bool(re.search(r"waiting list|waitlist", text, re.I))
+    is_pending = bool(re.search(r"pending approval|subject to host approval", text, re.I))
+    is_confirmed = bool(re.search(r"registration approved|you.ve got a spot|you.re registered|registration confirmed", text, re.I))
+    if is_waitlist:
+        return EventCandidate(provider="luma", status="waitlist", confidence=0.98, method="luma_status", evidence=[subj], warnings=["non_actionable_status"])
+    if not (is_confirmed or is_pending):
         return None
     title = None
-    for pat in [r"(?i)^registration approved for\s+(.+)$", r"(?i)^registration confirmed for\s+(.+)$", r"(?i)you.ve got a spot at\s+(.+?)(?:\s+JUN|\s+[A-Z]{3}\s+\d|$)"]:
+    for pat in [
+        r"(?i)^registration approved for\s+(.+)$",
+        r"(?i)^registration confirmed for\s+(.+)$",
+        r"(?i)^registration pending approval for\s+(.+)$",
+        r"(?i)you.ve got a spot at\s+(.+?)(?:\s+JUN|\s+[A-Z]{3}\s+\d|$)",
+        r"(?i)you are pending approval for\s+(.+?)(?:\s+JUL|\s+JUN|\s+[A-Z]{3}\s+\d|$)",
+    ]:
         mm = re.search(pat, subj) or re.search(pat, text)
         if mm:
-            title = mm.group(1).strip(); break
-    # Handles snippets like JUN 25 Thursday 25 June 17:30 - 21:00 BST
+            title = mm.group(1).strip()
+            break
+    # Handles snippets like:
+    # - JUN 25 Thursday 25 June 17:30 - 21:00 BST
+    # - Wednesday 1 July 18:30 - 21:30 BST
     dm = re.search(r"(?i)\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d{1,2}\s+[A-Z][a-z]+\s+(\d{1,2}\s+[A-Z][a-z]+(?:\s+\d{4})?)\s+(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*(BST|GMT|UTC)?", text)
+    if not dm:
+        dm = re.search(r"(?i)\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(\d{1,2}\s+[A-Z][a-z]+(?:\s+\d{4})?)\s+(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*(BST|GMT|UTC)?", text)
+    status = "pending_approval" if is_pending and not is_confirmed else "approved"
+    confidence = 0.91 if status == "pending_approval" else 0.93
     if dm:
         date_s = dm.group(1)
         if not re.search(r"\d{4}", date_s):
@@ -301,12 +317,14 @@ def parse_luma(m: dict) -> EventCandidate | None:
         end = datetime.strptime(date_s + " " + dm.group(3), "%d %B %Y %H:%M").replace(tzinfo=LONDON)
         if end <= start: end += timedelta(days=1)
         loc = None
-        # Luma snippets put location after timezone, before Event Page
-        lm = re.search(r"(?i)(?:BST|GMT|UTC)\s+(.+?)\s+(?:Event Page|My Ticket|Download|$)", text)
-        if lm: loc = lm.group(1).replace("↗", "").strip()
+        # Luma snippets put location after timezone, before Event Page. Pending events may only say In Person.
+        lm = re.search(r"(?i)(?:BST|GMT|UTC)\s+(.+?)\s+(?:Event Page|My Ticket|Download|The host needs|$)", text)
+        if lm:
+            loc = lm.group(1).replace("↗", "").strip()
+            loc = re.sub(r"(?i)^location:\s*", "", loc).strip()
         urlm = re.search(r"https?://(?:lu\.ma|luma\.com)/[^\s)]+", text)
-        return EventCandidate(title=title, start_iso=start.isoformat(), end_iso=end.isoformat(), location=loc, url=urlm.group(0) if urlm else None, provider="luma", status="approved", confidence=0.93, method="luma_regex", evidence=[dm.group(0)[:180]])
-    return EventCandidate(title=title, provider="luma", status="approved", confidence=0.72, method="luma_partial", evidence=[subj], warnings=["date_not_found"])
+        return EventCandidate(title=title, start_iso=start.isoformat(), end_iso=end.isoformat(), location=loc, url=urlm.group(0) if urlm else None, provider="luma", status=status, confidence=confidence, method="luma_regex", evidence=[dm.group(0)[:180]])
+    return EventCandidate(title=title, provider="luma", status=status, confidence=0.72, method="luma_partial", evidence=[subj], warnings=["date_not_found"])
 
 
 def parse_ics(ics: str, provider: str) -> EventCandidate | None:
@@ -393,14 +411,16 @@ def classify(m: dict) -> Decision:
         if ev.status == "generic_notification":
             return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "ignore", 0.90, "Spin Tennis generic notification", ev, link)
         return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "notify_user", 0.72, "Spin Tennis message/match signal", ev, link)
-    if ev and ev.start_iso and ev.confidence >= 0.92 and ev.status in {"confirmed", "approved"}:
+    if ev and ev.start_iso and ev.confidence >= 0.90 and ev.status in {"confirmed", "approved", "pending_approval"}:
         if ics_non_confirmed:
             return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "needs_review", 0.60, "Text looks confirmed but attached ICS is cancelled/tentative", ev, link)
         start_dt = datetime.fromisoformat(ev.start_iso)
         if start_dt < datetime.now(LONDON) - timedelta(hours=1):
             return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "ignore", 0.98, "Confirmed event is in the past", ev, link)
+        if ev.status == "pending_approval":
+            return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "auto_create_calendar", ev.confidence, f"Pending-approval {ev.method} parse", ev, link)
         return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "auto_create_calendar", ev.confidence, f"High-confidence {ev.method} parse", ev, link)
-    # Hard negatives after provider parsing: catches waitlists/pending/cancelled/rescheduled.
+    # Hard negatives after provider parsing: catches waitlists/cancelled/rescheduled.
     if NEGATIVE.search(text):
         return Decision(m["id"], m["thread_id"], sender, subj, m["received_at"], provider, "ignore", 0.96, "Negative/pending/waitlist/cancelled wording", ev, link)
     if ev and ev.method in {"generic_partial", "generic_regex"}:
@@ -511,14 +531,22 @@ def create_calendar(con, cal, d: Decision) -> dict[str, Any]:
         ON CONFLICT(idempotency_key) DO UPDATE SET google_event_id=excluded.google_event_id, google_event_link=excluded.google_event_link, request_json=excluded.request_json, error=NULL""", (d.gmail_msg_id, key, dup.get("id"), dup.get("htmlLink"), NOW(), json.dumps({"duplicate": True}, ensure_ascii=False)))
         return {"status": "duplicate_existing", "event_id": dup.get("id"), "link": dup.get("htmlLink")}
     description = f"Auto-added by Ron Gmail Intelligence.\n\nSource Gmail message: {d.gmail_msg_id}\nThread: {d.thread_id}\nFrom: {d.sender}\nSubject: {d.subject}\nProvider: {d.provider}\nConfidence: {d.confidence}\nReason: {d.reason}\nIdempotency: {key}\nGmail link: {d.gmail_link or ''}\nEvidence: {' | '.join(ev.evidence[:3])}"
+    summary = ev.title or d.subject
+    if ev.status == "pending_approval" and not summary.startswith("[PENDING APPROVAL]"):
+        summary = f"[PENDING APPROVAL] {summary}"
     req = {
-        "summary": ev.title or d.subject,
+        "summary": summary,
         "location": ev.location or "",
         "description": description,
         "start": {"dateTime": ev.start_iso, "timeZone": ev.timezone},
         "end": {"dateTime": ev.end_iso, "timeZone": ev.timezone},
         "extendedProperties": {"private": {"gmail_msg_id": d.gmail_msg_id, "idempotency_key": key, "created_by": "ron_gmail_intel"}},
     }
+    if ev.status == "pending_approval":
+        # Google Calendar color 8 is Graphite/gray in the event color palette.
+        req["colorId"] = "8"
+        req["status"] = "tentative"
+        req["transparency"] = "transparent"
     out = cal.events().insert(calendarId="primary", body=req).execute()
     con.execute("INSERT INTO calendar_actions(gmail_msg_id,idempotency_key,google_event_id,google_event_link,created_at,request_json,error) VALUES(?,?,?,?,?,?,NULL)", (d.gmail_msg_id, key, out.get("id"), out.get("htmlLink"), NOW(), json.dumps(req, ensure_ascii=False)))
     return {"status": "created", "event_id": out.get("id"), "link": out.get("htmlLink")}
@@ -573,12 +601,24 @@ def demo_messages() -> list[dict[str, Any]]:
             "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_luma_confirmed",
         },
         {
-            "id": "demo_waitlist",
+            "id": "demo_pending_approval",
             "thread_id": "demo_thread_2",
+            "sender": "events@calendar.luma-mail.com",
+            "subject": "Registration pending approval for Codex Community Meetup - London",
+            "received_at": now,
+            "snippet": f"You are pending approval for Codex Community Meetup - London JUL 1 Wednesday 1 July {future_year} 18:30 - 21:30 BST In Person Event Page",
+            "body": f"You are pending approval for Codex Community Meetup - London JUL 1 Wednesday 1 July {future_year} 18:30 - 21:30 BST In Person Event Page The host needs to approve your registration.",
+            "body_sha256": "demo",
+            "ics_texts": [],
+            "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_pending_approval",
+        },
+        {
+            "id": "demo_waitlist",
+            "thread_id": "demo_thread_3",
             "sender": "events@calendar.luma-mail.com",
             "subject": "You're on the waiting list for Founder Dinner",
             "received_at": now,
-            "snippet": "Your registration is pending approval.",
+            "snippet": "You are on the waiting list.",
             "body": "You're on the waiting list. Please wait for host approval.",
             "body_sha256": "demo",
             "ics_texts": [],

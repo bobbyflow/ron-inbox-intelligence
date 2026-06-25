@@ -13,7 +13,7 @@ Ron Inbox Intelligence is built around one bias: **do not write to a user's cale
 
 ## Auto-create requirements
 
-An event must have all of the following:
+An event must have all of the following for a confirmed/approved calendar write:
 
 1. confirmed/approved language,
 2. parseable future start time,
@@ -21,6 +21,17 @@ An event must have all of the following:
 4. no negative status such as waitlist, pending approval, cancelled, refunded, tentative, or incomplete registration,
 5. no conflicting cancelled/tentative ICS attachment,
 6. no duplicate event already found in the target calendar window.
+
+## Pending approval placeholders
+
+Pending-approval event emails can still be useful on the calendar. When a provider email says registration is pending approval and includes a parseable future time, Ron creates a clearly labelled placeholder:
+
+- title prefixed with `[PENDING APPROVAL]`,
+- Google Calendar colour `8` / Graphite where supported,
+- tentative status,
+- transparent/free busy state.
+
+Waitlists remain non-actionable and are ignored unless a later approval email arrives.
 
 ## Human-in-the-loop by default
 

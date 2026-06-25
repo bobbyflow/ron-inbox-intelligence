@@ -13,10 +13,19 @@ spec.loader.exec_module(gmail_intel)
 def test_demo_has_expected_decision_mix():
     out = gmail_intel.run_demo()
     assert out["ok"] is True
-    assert out["mode"] == "demo"
-    assert out["dry_run_would_create_count"] == 1
+    assert out["checked"] == 6
+    assert out["dry_run_would_create_count"] == 2
     assert out["notify_count"] == 1
     assert out["ignored_count"] >= 2
+
+
+def test_luma_pending_approval_gets_calendar_placeholder():
+    msg = next(m for m in gmail_intel.demo_messages() if m["id"] == "demo_pending_approval")
+    decision = gmail_intel.classify(msg)
+    assert decision.provider == "luma"
+    assert decision.action == "auto_create_calendar"
+    assert decision.event.status == "pending_approval"
+    assert decision.event.start_iso
 
 
 def test_luma_waitlist_is_ignored():
