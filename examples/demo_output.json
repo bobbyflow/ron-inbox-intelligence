@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "mode": "demo",
+  "scope": "synthetic",
+  "live": false,
+  "checked": 5,
+  "created_count": 0,
+  "dry_run_would_create_count": 1,
+  "notify_count": 1,
+  "needs_review_count": 0,
+  "ignored_count": 3,
+  "created": [],
+  "needs_review": [
+    {
+      "gmail_msg_id": "demo_luma_confirmed",
+      "from": "events@calendar.luma-mail.com",
+      "subject": "Registration approved for Agentic Workflows Demo Night",
+      "provider": "luma",
+      "action": "auto_create_calendar",
+      "confidence": 0.93,
+      "reason": "High-confidence luma_regex parse",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_luma_confirmed",
+      "event": {
+        "title": "Agentic Workflows Demo Night",
+        "start_iso": "2027-06-25T18:30:00+01:00",
+        "end_iso": "2027-06-25T21:00:00+01:00",
+        "timezone": "Europe/London",
+        "location": "Example Labs",
+        "url": "https://luma.com/demo",
+        "provider": "luma",
+        "status": "approved",
+        "confidence": 0.93,
+        "method": "luma_regex",
+        "evidence": [
+          "JUN 25 Thursday 25 June 2027 18:30 - 21:00 BST"
+        ]
+      },
+      "dry_run_would_create": true
+    }
+  ],
+  "notify": [
+    {
+      "gmail_msg_id": "demo_urgent",
+      "from": "security@example-bank.invalid",
+      "subject": "Action required: new login verification",
+      "provider": "unknown",
+      "action": "notify_user",
+      "confidence": 0.8,
+      "reason": "Black-swan attention item",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_urgent"
+    }
+  ],
+  "ignored_sample": [
+    {
+      "gmail_msg_id": "demo_waitlist",
+      "from": "events@calendar.luma-mail.com",
+      "subject": "You're on the waiting list for Founder Dinner",
+      "provider": "luma",
+      "action": "ignore",
+      "confidence": 0.96,
+      "reason": "Negative/pending/waitlist/cancelled wording",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_waitlist",
+      "event": {
+        "timezone": "Europe/London",
+        "provider": "luma",
+        "status": "pending_or_waitlist",
+        "confidence": 0.98,
+        "method": "luma_status",
+        "evidence": [
+          "You're on the waiting list for Founder Dinner"
+        ],
+        "warnings": [
+          "non_actionable_status"
+        ]
+      }
+    },
+    {
+      "gmail_msg_id": "demo_newsletter",
+      "from": "newsletter@example.com",
+      "subject": "Weekly AI digest and recommended events",
+      "provider": "unknown",
+      "action": "ignore",
+      "confidence": 0.96,
+      "reason": "Negative/pending/waitlist/cancelled wording",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_newsletter"
+    },
+    {
+      "gmail_msg_id": "demo_cancelled_ics",
+      "from": "calendar@example.com",
+      "subject": "Cancelled: Product Meetup",
+      "provider": "unknown",
+      "action": "ignore",
+      "confidence": 0.96,
+      "reason": "Negative/pending/waitlist/cancelled wording",
+      "gmail_link": "https://mail.google.com/mail/u/0/#inbox/demo_cancelled_ics"
+    }
+  ],
+  "errors": []
+}

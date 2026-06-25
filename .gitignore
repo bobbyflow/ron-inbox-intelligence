@@ -1,0 +1,36 @@
+# Secrets / local auth
+.env
+*.env
+!.env.example
+credentials*.json
+token*.json
+*secret*
+credentials/
+
+# Local runtime state with private email data
+state/
+logs/
+*.sqlite3
+*.db
+
+# Generated calibration/monitor reports from real inboxes.
+# Public examples belong in examples/, not reports/.
+reports/*.json
+!reports/README.md
+
+# Python/cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Claude/Hermes local settings/sessions
+.claude/
+.hermes/
+CLAUDE.local.md

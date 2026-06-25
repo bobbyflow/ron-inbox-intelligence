@@ -1,0 +1,29 @@
+[project]
+name = "ron-inbox-intelligence"
+version = "0.1.0"
+description = "Conservative Gmail-to-Calendar intelligence agent with auditable decisions."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "google-api-python-client>=2.0",
+  "google-auth>=2.0",
+  "google-auth-oauthlib>=1.0",
+  "google-auth-httplib2>=0.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+ron-inbox-intel = "gmail_intel:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+ignore = ["E701", "E702", "E731"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
